@@ -267,16 +267,24 @@ function renderNotFound(message) {
 }
 
 function App() {
-    const defaultGames = [
-        { id: 1, title: "Фростпанк", minPlayers: 1, maxPlayers: 4, duration: "120-150 хв", genre: "Стратегії", played: false, owned: true, image: "assets/img/FrostPunkBoardGame.jpg" },
-        { id: 2, title: "Тераформування Марса", minPlayers: 1, maxPlayers: 5, duration: "90-120 хв", genre: "Стратегії", played: false, owned: true, image: "assets/img/TerraformingMars.jpg" },
-        { id: 3, title: "Монополія", minPlayers: 2, maxPlayers: 6, duration: "60-120 хв", genre: "Стратегії", played: false, owned: false, image: "assets/img/MonopolyBoardGame.jpg" },
-        { id: 4, title: "Catan", minPlayers: 3, maxPlayers: 4, duration: "60-90 хв", genre: "Стратегії", played: false, owned: true, image: "assets/img/KATANBoardGame.jpg" },
-        { id: 5, title: "Коса", minPlayers: 1, maxPlayers: 5, duration: "90-115 хв", genre: "Фентезі", played: false, owned: false, image: "assets/img/KosaBoardGame.jpg" },
-        { id: 6, title: "Володар Перснів", minPlayers: 2, maxPlayers: 5, duration: "60-90 хв", genre: "Фентезі", played: false, owned: true, image: "assets/img/LotR.jpg" },
-        { id: 7, title: "Відьмак", minPlayers: 1, maxPlayers: 6, duration: "90-150 хв", genre: "Фентезі", played: false, owned: false, image: "assets/img/TheWitcherBoardGame.jpg" },
-        { id: 8, title: "DARKTIDE", minPlayers: 2, maxPlayers: 4, duration: "45-60 хв", genre: "Фентезі", played: false, owned: false, image: "assets/img/DARKTIDEBoardGame.jpg" }
-    ];
+    // const defaultGames = [
+    //     { id: 1, title: "Фростпанк", minPlayers: 1, maxPlayers: 4, duration: "120-150 хв", genre: "Стратегії", played: false, owned: true, image: "assets/img/FrostPunkBoardGame.jpg" },
+    //     { id: 2, title: "Тераформування Марса", minPlayers: 1, maxPlayers: 5, duration: "90-120 хв", genre: "Стратегії", played: false, owned: true, image: "assets/img/TerraformingMars.jpg" },
+    //     { id: 3, title: "Монополія", minPlayers: 2, maxPlayers: 6, duration: "60-120 хв", genre: "Стратегії", played: false, owned: false, image: "assets/img/MonopolyBoardGame.jpg" },
+    //     { id: 4, title: "Catan", minPlayers: 3, maxPlayers: 4, duration: "60-90 хв", genre: "Стратегії", played: false, owned: true, image: "assets/img/KATANBoardGame.jpg" },
+    //     { id: 5, title: "Коса", minPlayers: 1, maxPlayers: 5, duration: "90-115 хв", genre: "Фентезі", played: false, owned: false, image: "assets/img/KosaBoardGame.jpg" },
+    //     { id: 6, title: "Володар Перснів", minPlayers: 2, maxPlayers: 5, duration: "60-90 хв", genre: "Фентезі", played: false, owned: true, image: "assets/img/LotR.jpg" },
+    //     { id: 7, title: "Відьмак", minPlayers: 1, maxPlayers: 6, duration: "90-150 хв", genre: "Фентезі", played: false, owned: false, image: "assets/img/TheWitcherBoardGame.jpg" },
+    //     { id: 8, title: "DARKTIDE", minPlayers: 2, maxPlayers: 4, duration: "45-60 хв", genre: "Фентезі", played: false, owned: false, image: "assets/img/DARKTIDEBoardGame.jpg" }
+    // ];
+
+    async function fetchGamesFromServer() {
+        const response = await fetch('/api/games');
+        if (!response.ok) {
+            throw new Error(`Помилка сервера: ${response.status}`);
+        }
+        return response.json();
+    }
 
     const [items, setItems] = React.useState([]);
     const [selectedGenre, setSelectedGenre] = React.useState(null);
@@ -308,12 +316,14 @@ function App() {
     React.useEffect(() => {
         async function loadData() {
             try {
+                const serverGames = await fetchGamesFromServer();
+
                 let dbData = await getAllItems();
                 const isMigrated = localStorage.getItem(LS_Migrated_Key) === 'true';
 
                 if (dbData.length === 0 && !isMigrated) {
                     let localData = loadFromLocalStorage();
-                    if (!localData || localData.length === 0) localData = defaultGames;
+                    if (!localData || localData.length === 0) localData = serverGames;
 
                     for (const game of localData) await addItem(game);
                     saveToLocalStorage(localData);
